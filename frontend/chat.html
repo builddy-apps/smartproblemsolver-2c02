@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مُساعد — تشخيص المشكلات التقنية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: "class", theme: { extend: { animation: { "fade-in": "fadeIn 0.3s ease-in-out" },
+      keyframes: { fadeIn: { "0%": { opacity: "0" }, "100%": { opacity: "1" } } } } } };
+  </script>
+  <style>
+    * { transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+    @keyframes toast-in { 0% { transform: translateX(-100%); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+    .toast-enter { animation: toast-in 0.3s ease-out; }
+    .typing-dot { width:8px; height:8px; border-radius:50%; background:#9ca3af; animation:bounce 1.4s infinite ease-in-out; }
+    .typing-dot:nth-child(1) { animation-delay:0s; } .typing-dot:nth-child(2) { animation-delay:0.2s; } .typing-dot:nth-child(3) { animation-delay:0.4s; }
+    @keyframes bounce { 0%,80%,100% { transform:scale(0); } 40% { transform:scale(1); } }
+    .chip { transition: all 0.15s ease; }
+    .chip:hover { transform: translateY(-1px); }
+    .chip:active { transform: translateY(0); }
+    .progress-seg { transition: background-color 0.3s ease; }
+    #problemInput { resize:none; min-height:44px; max-height:200px; }
+    .sev-low { background:#d4f7e0; color:#15803d; } .sev-medium { background:#fef3c7; color:#d97706; }
+    .sev-high { background:#fee2e2; color:#b91c1c; } .sev-critical { background:#fecaca; color:#7f1d1d; }
+    .dark .sev-low { background:#14532d33; color:#6ce69a; } .dark .sev-medium { background:#713f1233; color:#fcd34d; }
+    .dark .sev-high { background:#7f1d1d33; color:#fca5a5; } .dark .sev-critical { background:#7f1d1d55; color:#fecaca; }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-[#0c1222] text-gray-900 dark:text-gray-100 min-h-screen flex flex-col">
+  <!-- Header with progress -->
+  <header id="diagHeader" class="hidden bg-white dark:bg-[#162032] shadow-sm border-b border-gray-200 dark:border-[#2a3a52] px-4 py-3 shrink-0">
+    <div class="max-w-3xl mx-auto">
+      <div class="flex items-center justify-between mb-2">
+        <button id="backBtn" class="px-3 py-1 text-sm bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-30 disabled:cursor-not-allowed" disabled>رجوع</button>
+        <span id="progressLabel" class="text-sm font-medium text-gray-600 dark:text-gray-400">السؤال 1 من 5</span>
+        <button id="darkToggle" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"><span id="darkIcon" class="text-xl">&#9790;</span></button>
+      </div>
+      <div id="progressBar" class="flex gap-1 mb-2"></div>
+      <p id="problemSummary" class="text-xs text-gray-500 dark:text-gray-400 truncate"></p>
+    </div>
+  </header>
+
+  <!-- Chat / Diagnostic Area -->
+  <div id="chatArea" class="flex-1 overflow-y-auto px-4 py-6 space-y-4 max-w-3xl w-full mx-auto">
+    <!-- Welcome / Problem Input Screen -->
+    <div id="welcomeScreen" class="text-center py-16 animate-fade-in">
+      <div class="text-6xl mb-4">🔧</div>
+      <h1 class="text-2xl font-bold mb-1 text-blue-600 dark:text-blue-400">مُساعد</h1>
+      <p class="text-gray-500 dark:text-gray-400 mb-6">شخّص مشكلتك التقنية وحلّها خطوة بخطوة</p>
+      <div class="max-w-lg mx-auto">
+        <textarea id="problemInput" rows="3" maxlength="500" placeholder="اشرح مشكلتك التقنية هنا..." class="w-full px-4 py-3 border border-gray-300 dark:border-[#2a3a52] rounded-xl bg-white dark:bg-[#1a2740] focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"></textarea>
+        <div class="flex items-center justify-between mt-2">
+          <span id="charCount" class="text-xs text-gray-400">0/500</span>
+          <button id="startBtn" disabled class="px-6 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-medium text-sm disabled:opacity-40">ابدأ التشخيص</button>
+        </div>
+        <p id="inputError" class="text-xs text-red-500 mt-1 hidden">يرجى وصف المشكلة للمتابعة</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Typing Indicator -->
+  <div id="typingIndicator" class="hidden max-w-3xl mx-auto w-full px-4 pb-2">
+    <div class="flex items-center gap-2 text-gray-500 text-sm"><div class="flex gap-1"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div><span>جاري التحليل...</span></div>
+  </div>
+
+  <!-- Chip Answer Area (hidden until question appears) -->
+  <div id="chipArea" class="hidden bg-white dark:bg-[#162032] border-t border-gray-200 dark:border-[#2a3a52] px-4 py-3 shrink-0">
+    <div class="max-w-3xl mx-auto">
+      <div id="chipsContainer" class="flex flex-wrap gap-2 justify-center"></div>
+      <div id="otherInput" class="hidden mt-3 flex gap-2">
+        <input id="otherText" type="text" placeholder="اكتب إجابتك..." class="flex-1 px-3 py-2 border border-gray-300 dark:border-[#2a3a52] rounded-lg bg-white dark:bg-[#1a2740] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <button id="otherSubmit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed top-4 left-4 z-50 space-y-2 w-80"></div>
+
+  <script>
+  (function(){
+    "use strict";
+    const API="/api", TK="builddy_access_token";
+    let state={sessionId:null,questionNum:0,totalQuestions:5,answers:[],isWaiting:false,solved:false};
+
+    const $chat=document.getElementById("chatArea"), $welcome=document.getElementById("welcomeScreen"),
+          $input=document.getElementById("problemInput"), $startBtn=document.getElementById("startBtn"),
+          $charCount=document.getElementById("charCount"), $inputError=document.getElementById("inputError"),
+          $header=document.getElementById("diagHeader"), $progLabel=document.getElementById("progressLabel"),
+          $progBar=document.getElementById("progressBar"), $summary=document.getElementById("problemSummary"),
+          $backBtn=document.getElementById("backBtn"), $typing=document.getElementById("typingIndicator"),
+          $chipArea=document.getElementById("chipArea"), $chips=document.getElementById("chipsContainer"),
+          $otherInput=document.getElementById("otherInput"), $otherText=document.getElementById("otherText"),
+          $otherSubmit=document.getElementById("otherSubmit");
+
+    function esc(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+    function toast(msg,type="info"){const c=document.getElementById("toastContainer"),colors={success:"bg-green-500",error:"bg-red-500",info:"bg-blue-500"};const t=document.createElement("div");t.className=`${colors[type]||colors.info} text-white px-4 py-3 rounded-lg shadow-lg toast-enter`;t.textContent=msg;c.appendChild(t);setTimeout(()=>t.remove(),3000);}
+    function scroll(){$chat.scrollTop=$chat.scrollHeight;}
+    function auth(){return localStorage.getItem(TK)?{"Authorization":"Bearer "+localStorage.getItem(TK)}:{};}
+
+    function renderProgress(){
+      $progBar.innerHTML="";
+      for(let i=0;i<state.totalQuestions;i++){
+        const s=document.createElement("div");
+        s.className="progress-seg h-1.5 flex-1 rounded-full "+(i<state.questionNum?"bg-blue-600":i===state.questionNum?"bg-blue-400 dark:bg-blue-500":"bg-gray-200 dark:bg-gray-700");
+        $progBar.appendChild(s);
+      }
+      $progLabel.textContent=`السؤال ${Math.min(state.questionNum+1,state.totalQuestions)} من ${state.totalQuestions}`;
+    }
+
+    function addBubble(role,content){
+      const isUser=role==="user";
+      const d=document.createElement("div");d.className=`flex ${isUser?"justify-end":"justify-start"} animate-fade-in`;
+      d.innerHTML=`<div class="max-w-[85%] ${isUser?"bg-blue-600 text-white":"bg-white dark:bg-[#1a2740] border border-gray-200 dark:border-[#2a3a52]"} rounded-2xl px-4 py-3 shadow-sm">
+        <div class="text-xs font-medium ${isUser?"text-blue-100":"text-gray-500 dark:text-gray-400"} mb-1">${isUser?"أنت":"مُساعد"}</div>
+        <div class="text-sm leading-relaxed">${isUser?esc(content):content}</div></div>`;
+      $chat.appendChild(d);scroll();return d;
+    }
+
+    function addQuestion(q,options){
+      const d=document.createElement("div");d.className="flex justify-start animate-fade-in";
+      d.innerHTML=`<div class="max-w-[85%] bg-white dark:bg-[#1a2740] border border-gray-200 dark:border-[#2a3a52] rounded-2xl px-4 py-3 shadow-sm">
+        <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">مُساعد</div>
+        <div class="text-sm leading-relaxed mb-3">${esc(q)}</div></div>`;
+      $chat.appendChild(d);scroll();
+
+      $chips.innerHTML="";
+      options.forEach(opt=>{
+        const b=document.createElement("button");
+        b.className="chip px-4 py-2 rounded-full border border-blue-300 dark:border-blue-600 text-blue-700 dark:text-blue-300 text-sm hover:bg-blue-50 dark:hover:bg-blue-900/30 font-medium";
+        b.textContent=opt;
+        b.addEventListener("click",()=>answerQuestion(opt));
+        $chips.appendChild(b);
+      });
+      const other=document.createElement("button");
+      other.className="chip px-4 py-2 rounded-full border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 text-sm hover:bg-gray-50 dark:hover:bg-gray-800";
+      other.textContent="أخرى";
+      other.addEventListener("click",()=>{$otherInput.classList.remove("hidden");$otherText.focus();});
+      $chips.appendChild(other);
+      $otherInput.classList.add("hidden");$otherText.value="";
+      $chipArea.classList.remove("hidden");
+    }
+
+    function addSolution(data){
+      const sevMap={low:"منخفضة",medium:"متوسطة",high:"عالية",critical:"حرجة"};
+      const sev=data.severity||"medium";
+      const steps=(data.steps||[]).map((s,i)=>`<li class="flex gap-2 items-start"><span class="text-green-500 mt-0.5">✓</span><span>${esc(s)}</span></li>`).join("");
+      const d=document.createElement("div");d.className="animate-fade-in";
+      d.innerHTML=`<div class="bg-white dark:bg-[#1a2740] border border-gray-200 dark:border-[#2a3a52] rounded-2xl shadow-sm overflow-hidden">
+        <div class="bg-gradient-to-l from-blue-600 to-blue-700 dark:from-blue-700 dark:to-blue-800 text-white px-5 py-4">
+          <h3 class="font-bold text-lg mb-1">📋 ${esc(data.diagnosed_issue||"الحل")}</h3>
+          <span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium sev-${sev}">${sevMap[sev]||sev}</span>
+        </div>
+        <div class="px-5 py-4 space-y-4">
+          <p class="text-sm text-gray-600 dark:text-gray-400">${esc(data.summary||"")}</p>
+          <div><h4 class="font-semibold text-sm mb-2">خطوات الحل:</h4><ol class="space-y-2 text-sm">${steps}</ol></div>
+          ${data.preventive_tip?`<div class="bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-700 rounded-xl px-4 py-3"><p class="text-sm font-medium text-teal-700 dark:text-teal-300">💡 نصيحة وقائية</p><p class="text-sm text-teal-600 dark:text-teal-400 mt-1">${esc(data.preventive_tip)}</p></div>`:""}
+          <div class="flex gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+            <button id="fbHelp" class="flex-1 py-2 rounded-lg bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 text-sm font-medium hover:bg-green-100 dark:hover:bg-green-900/30 border border-green-200 dark:border-green-700">👍 ساعدني الحل</button>
+            <button id="fbNoHelp" class="flex-1 py-2 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-sm font-medium hover:bg-red-100 dark:hover:bg-red-900/30 border border-red-200 dark:border-red-700">👎 لم يساعدني</button>
+          </div>
+          <button id="exportBtn" class="w-full py-2 rounded-lg bg-gray-100 dark:bg-gray-700 text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-600">📥 تصدير التقرير</button>
+        </div></div>`;
+      $chat.appendChild(d);scroll();
+      $chipArea.classList.add("hidden");
+      document.getElementById("fbHelp").addEventListener("click",function(){this.textContent="✓ شكراً لك!";this.disabled=true;document.getElementById("fbNoHelp").disabled=true;sendFeedback(true);});
+      document.getElementById("fbNoHelp").addEventListener("click",function(){this.textContent="✓ شكراً لملاحظتك";this.disabled=true;document.getElementById("fbHelp").disabled=true;sendFeedback(false);});
+      document.getElementById("exportBtn").addEventListener("click",()=>exportReport(data));
+    }
+
+    async function sendFeedback(helpful){
+      try{await fetch(`${API}/ai/solution-feedback`,{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify({session_id:state.sessionId,helpful})});}catch{}
+    }
+
+    function exportReport(data){
+      const text=`تقرير مشكلة - مُساعد\n${"=".repeat(30)}\nالمشكلة: ${data.diagnosed_issue||""}\nالتصنيف: ${data.severity||""}\nملخص: ${data.summary||""}\n\nخطوات الحل:\n${(data.steps||[]).map((s,i)=>`${i+1}. ${s}`).join("\n")}\n\nنصيحة وقائية: ${data.preventive_tip||"لا توجد"}`;
+      const blob=new Blob(["\uFEFF"+text],{type:"text/plain;charset=utf-8"});
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="musaeid-report.txt";a.click();
+    }
+
+    async function startDiagnosis(){
+      const desc=$input.value.trim();
+      if(!desc){$inputError.classList.remove("hidden");return;}
+      $inputError.classList.add("hidden");
+      if(!localStorage.getItem(TK)){toast("يرجى تسجيل الدخول","error");window.location.href="/";return;}
+      $welcome.remove();$header.classList.remove("hidden");
+      $summary.textContent=desc.length>80?desc.slice(0,80)+"...":desc;
+      renderProgress();
+      addBubble("user",desc);
+      $typing.classList.remove("hidden");state.isWaiting=true;
+      try{
+        const r=await fetch(`${API}/ai/start`,{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify({description:desc})});
+        $typing.classList.add("hidden");state.isWaiting=false;
+        if(!r.ok){const e=await r.json().catch(()=>({}));toast(e.error||"حدث خطأ","error");return;}
+        const data=await r.json();
+        state.sessionId=data.session_id;state.questionNum=1;renderProgress();
+        addQuestion(data.question,data.options||[]);
+      }catch(err){$typing.classList.add("hidden");state.isWaiting=false;toast(err.message,"error");}
+    }
+
+    async function answerQuestion(answer){
+      if(state.isWaiting)return;
+      $chipArea.classList.add("hidden");
+      addBubble("user",answer);
+      state.answers.push(answer);
+      $typing.classList.remove("hidden");state.isWaiting=true;
+      $backBtn.disabled=state.answers.length<1;
+      try{
+        const r=await fetch(`${API}/ai/answer`,{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify({session_id:state.sessionId,answer})});
+        $typing.classList.add("hidden");state.isWaiting=false;
+        if(!r.ok){const e=await r.json().catch(()=>({}));toast(e.error||"حدث خطأ","error");return;}
+        const data=await r.json();
+        if(data.type==="solution"){
+          state.solved=true;state.questionNum++;renderProgress();$backBtn.disabled=true;
+          addSolution(data);
+        }else{
+          state.questionNum++;renderProgress();
+          addQuestion(data.question,data.options||[]);
+        }
+      }catch(err){$typing.classList.add("hidden");state.isWaiting=false;toast(err.message,"error");}
+    }
+
+    function goBack(){
+      if(state.answers.length<1||state.isWaiting||state.solved)return;
+      state.answers.pop();state.questionNum=Math.max(1,state.questionNum-1);renderProgress();
+      $backBtn.disabled=state.answers.length<1;
+      // Remove last 2 bubbles (question + answer)
+      const items=$chat.querySelectorAll(".flex");if(items.length>=2){items[items.length-1].remove();items[items.length-2].remove();}
+      // Re-ask (simplified: resend last state)
+      const lastAns=state.answers[state.answers.length-1]||null;
+      $typing.classList.remove("hidden");state.isWaiting=true;
+      fetch(`${API}/ai/answer`,{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify({session_id:state.sessionId,answer:lastAns||"__back__"})})
+      .then(r=>r.json()).then(data=>{$typing.classList.add("hidden");state.isWaiting=false;
+        if(data.type==="solution"){state.solved=true;addSolution(data);}else{addQuestion(data.question,data.options||[]);}
+      }).catch(()=>{$typing.classList.add("hidden");state.isWaiting=false;});
+    }
+
+    // Event listeners
+    $input.addEventListener("input",()=>{$charCount.textContent=`${$input.value.length}/500`;$startBtn.disabled=!$input.value.trim();$inputError.classList.add("hidden");});
+    $startBtn.addEventListener("click",startDiagnosis);
+    $input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!$startBtn.disabled)startDiagnosis();}});
+    $otherSubmit.addEventListener("click",()=>{const t=$otherText.value.trim();if(t)answerQuestion(t);});
+    $otherText.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$otherSubmit.click();}});
+    $backBtn.addEventListener("click",goBack);
+
+    const saved=localStorage.getItem("builddy-dark"),icon=document.getElementById("darkIcon");
+    if(saved==="false"){document.documentElement.classList.remove("dark");icon.textContent="\u2600";}
+    document.getElementById("darkToggle").addEventListener("click",()=>{const d=document.documentElement.classList.toggle("dark");localStorage.setItem("builddy-dark",d);icon.textContent=d?"\u263E":"\u2600";});
+
+    if(!localStorage.getItem(TK)){
+      $chat.innerHTML=`<div class="text-center py-20"><div class="text-6xl mb-4">🔒</div><p class="text-gray-500 text-lg">يرجى <a href="/" class="text-blue-500 underline">تسجيل الدخول</a></p></div>`;
+      $input.disabled=true;$startBtn.disabled=true;
+    }
+    $input.focus();
+  })();
+  </script>
+</body>
+</html>

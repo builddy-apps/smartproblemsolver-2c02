@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مُساعد — حل المشكلات التقنية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          animation: {
+            "fade-in": "fadeIn 0.3s ease-in-out",
+            "slide-up": "slideUp 0.3s ease-out",
+            "slide-in": "slideIn 0.3s ease-out",
+          },
+          keyframes: {
+            fadeIn: { "0%": { opacity: "0" }, "100%": { opacity: "1" } },
+            slideUp: { "0%": { opacity: "0", transform: "translateY(10px)" }, "100%": { opacity: "1", transform: "translateY(0)" } },
+            slideIn: { "0%": { transform: "translateX(-100%)" }, "100%": { transform: "translateX(0)" } },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+    .spinner { border: 3px solid rgba(128,128,128,0.3); border-top: 3px solid #3b82f6; border-radius: 50%; width: 40px; height: 40px; animation: spin 0.8s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    @keyframes toast-in { 0% { transform: translateX(-100%); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+    @keyframes toast-out { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-100%); opacity: 0; } }
+    .toast-enter { animation: toast-in 0.3s ease-out; }
+    .toast-exit { animation: toast-out 0.3s ease-in; }
+    #sidebar { transition: transform 0.3s ease; }
+    @media (max-width: 768px) {
+      #sidebar { transform: translateX(100%); position: fixed; z-index: 40; top: 0; right: 0; height: 100vh; }
+      #sidebar.open { transform: translateX(0); }
+    }
+    .cat-tech { background-color: #eef4ff; color: #1b52f5; }
+    .dark .cat-tech { background-color: rgba(27,82,245,0.15); }
+    .cat-software { background-color: #edf9f6; color: #0e7778; }
+    .dark .cat-software { background-color: rgba(14,119,120,0.15); }
+    .cat-hardware { background-color: #fffbeb; color: #d97706; }
+    .dark .cat-hardware { background-color: rgba(217,119,6,0.15); }
+    .cat-networks { background-color: #f5f3ff; color: #7c3aed; }
+    .dark .cat-networks { background-color: rgba(124,58,237,0.15); }
+    .cat-tech-border { border-color: #1b52f5; }
+    .cat-software-border { border-color: #0e7778; }
+    .cat-hardware-border { border-color: #d97706; }
+    .cat-networks-border { border-color: #7c3aed; }
+    .chip-active.cat-tech { background-color: #1b52f5; color: #fff; }
+    .chip-active.cat-software { background-color: #0e7778; color: #fff; }
+    .chip-active.cat-hardware { background-color: #d97706; color: #fff; }
+    .chip-active.cat-networks { background-color: #7c3aed; color: #fff; }
+    .tip-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+    .tip-content.open { max-height: 200px; }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen flex">
+
+  <!-- Mobile Overlay -->
+  <div id="sidebarOverlay" class="hidden fixed inset-0 bg-black/50 z-30 md:hidden"></div>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside id="sidebar" class="w-72 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 flex flex-col shrink-0">
+    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+      <h1 class="text-xl font-bold text-blue-600 dark:text-blue-400">مُساعد</h1>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">شخّص مشكلتك التقنية وحلّها خطوة بخطوة</p>
+    </div>
+
+    <!-- Quick Category Filter -->
+    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+      <h3 class="text-sm font-semibold mb-2 text-gray-600 dark:text-gray-400">تصفية حسب التصنيف</h3>
+      <div class="space-y-1" id="sidebarCategoryFilter">
+        <button data-filter="all" class="sidebar-filter active w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 font-medium">جميع المشكلات</button>
+        <button data-filter="تقنية" class="sidebar-filter w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"><span class="w-2 h-2 rounded-full bg-[#1b52f5]"></span> تقنية</button>
+        <button data-filter="برمجية" class="sidebar-filter w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"><span class="w-2 h-2 rounded-full bg-[#0e7778]"></span> برمجية</button>
+        <button data-filter="أجهزة" class="sidebar-filter w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"><span class="w-2 h-2 rounded-full bg-[#d97706]"></span> أجهزة</button>
+        <button data-filter="شبكات" class="sidebar-filter w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"><span class="w-2 h-2 rounded-full bg-[#7c3aed]"></span> شبكات</button>
+      </div>
+    </div>
+
+    <!-- Preventive Tips Accordion -->
+    <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex-1 overflow-auto">
+      <h3 class="text-sm font-semibold mb-2 text-gray-600 dark:text-gray-400">نصائح وقائية</h3>
+      <div id="tipsAccordion" class="space-y-2">
+        <div class="tip-item">
+          <button class="tip-toggle w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700">
+            <span>صيانة الأجهزة</span><span class="text-xs">▼</span>
+          </button>
+          <div class="tip-content px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
+            <p>نظّف مروحة الحاسوب شهرياً وتأكد من تحديث برامج التشغيل</p>
+          </div>
+        </div>
+        <div class="tip-item">
+          <button class="tip-toggle w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700">
+            <span>أمان الشبكات</span><span class="text-xs">▼</span>
+          </button>
+          <div class="tip-content px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
+            <p>استخدم كلمات مرور قوية وفعّل التشفير WPA3 على الراوتر</p>
+          </div>
+        </div>
+        <div class="tip-item">
+          <button class="tip-toggle w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700">
+            <span>نسخ احتياطي</span><span class="text-xs">▼</span>
+          </button>
+          <div class="tip-content px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
+            <p>احفظ نسخاً احتياطية أسبوعية لملفاتك المهمة على قرص خارجي</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Solutions -->
+    <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+      <h3 class="text-sm font-semibold mb-2 text-gray-600 dark:text-gray-400">حلول حديثة</h3>
+      <div id="recentSolutions" class="space-y-2 max-h-32 overflow-auto">
+        <p class="text-xs text-gray-400 dark:text-gray-500">لا توجد حلول حديثة بعد</p>
+      </div>
+    </div>
+
+    <!-- User Footer -->
+    <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-sm font-bold" id="userAvatar">م</div>
+        <div class="flex-1 min-w-0">
+          <p id="userName" class="text-sm font-medium truncate">مستخدم</p>
+          <p id="userPlan" class="text-xs text-gray-500 dark:text-gray-400">الخطة المجانية</p>
+        </div>
+        <button id="darkToggle" class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700" title="تبديل الوضع الداكن">
+          <span id="darkIcon" class="text-lg">&#9790;</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top bar -->
+    <header class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
+      <button id="menuToggle" class="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+        <span class="text-xl">&#9776;</span>
+      </button>
+      <h2 id="pageTitle" class="text-lg font-semibold">لوحة التحكم</h2>
+      <div class="flex items-center gap-3">
+        <span id="userEmail" class="text-sm text-gray-500 dark:text-gray-400 hidden sm:inline"></span>
+        <button id="logoutBtn" class="px-3 py-1 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600">خروج</button>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <main id="mainContent" class="flex-1 p-6 overflow-auto space-y-6">
+
+      <!-- Loading State -->
+      <div id="loadingState" class="flex flex-col items-center justify-center py-20">
+        <div class="spinner mb-4"></div>
+        <p class="text-gray-500 dark:text-gray-400">جارٍ التحميل...</p>
+      </div>
+
+      <!-- ===== HERO: Problem Input ===== -->
+      <div id="heroSection" class="hidden animate-fade-in">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 max-w-3xl mx-auto">
+          <h2 class="text-2xl font-bold mb-1 text-center">اشرح مشكلتك التقنية</h2>
+          <p class="text-sm text-gray-500 dark:text-gray-400 text-center mb-4">سنساعدك في تشخيصها وحلّها خطوة بخطوة</p>
+          <div class="relative">
+            <textarea id="problemInput" maxlength="500" rows="4" placeholder="اشرح مشكلتك التقنية هنا..." class="w-full resize-none rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 placeholder-gray-400 dark:placeholder-gray-500"></textarea>
+            <div class="flex items-center justify-between mt-2">
+              <div class="flex items-center gap-2">
+                <button id="voiceBtn" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400" title="إدخال صوتي">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m-4 0h8m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                </button>
+                <span id="charCounter" class="text-xs text-gray-400 dark:text-gray-500">0/500</span>
+              </div>
+              <p id="inputError" class="text-xs text-red-500 hidden">يرجى وصف المشكلة للمتابعة</p>
+            </div>
+          </div>
+          <!-- Category Chips -->
+          <div class="flex flex-wrap gap-2 mt-4">
+            <button data-cat="تقنية" class="cat-chip cat-tech px-4 py-1.5 rounded-full text-sm font-medium border border-transparent transition-all">تقنية</button>
+            <button data-cat="برمجية" class="cat-chip cat-software px-4 py-1.5 rounded-full text-sm font-medium border border-transparent transition-all">برمجية</button>
+            <button data-cat="أجهزة" class="cat-chip cat-hardware px-4 py-1.5 rounded-full text-sm font-medium border border-transparent transition-all">أجهزة</button>
+            <button data-cat="شبكات" class="cat-chip cat-networks px-4 py-1.5 rounded-full text-sm font-medium border border-transparent transition-all">شبكات</button>
+          </div>
+          <button id="submitProblem" disabled class="mt-4 w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-semibold text-sm transition-colors">ابدأ التشخيص</button>
+        </div>
+      </div>
+
+      <!-- ===== STATISTICS CARDS ===== -->
+      <div id="statsSection" class="hidden animate-slide-up">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-center">
+            <p class="text-3xl font-bold text-blue-600 dark:text-blue-400" id="statTotal">0</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">إجمالي المشكلات</p>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-center">
+            <p class="text-3xl font-bold text-green-600 dark:text-green-400" id="statSolved">0</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">تم الحل</p>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-center">
+            <p class="text-3xl font-bold text-yellow-600 dark:text-yellow-400" id="statProgress">0</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">قيد المعالجة</p>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-center">
+            <div class="flex items-center justify-center gap-1 flex-wrap" id="statByCategory">
+              <span class="text-xs px-2 py-0.5 rounded cat-tech">تقنية: 0</span>
+              <span class="text-xs px-2 py-0.5 rounded cat-software">برمجية: 0</span>
+              <span class="text-xs px-2 py-0.5 rounded cat-hardware">أجهزة: 0</span>
+              <span class="text-xs px-2 py-0.5 rounded cat-networks">شبكات: 0</span>
+            </div>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">حسب التصنيف</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PROBLEM HISTORY TABLE ===== -->
+      <div id="historySection" class="hidden animate-slide-up">
+        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+          <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+            <h3 class="font-semibold">سجل المشكلات</h3>
+            <input type="text" id="searchProblems" placeholder="بحث..." class="text-sm px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 w-48" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400">
+                <tr>
+                  <th class="px-4 py-3 text-right font-medium">الوصف</th>
+                  <th class="px-4 py-3 text-right font-medium">التصنيف</th>
+                  <th class="px-4 py-3 text-right font-medium">الحالة</th>
+                  <th class="px-4 py-3 text-right font-medium">التاريخ</th>
+                  <th class="px-4 py-3 text-right font-medium">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="problemsTableBody" class="divide-y divide-gray-200 dark:divide-gray-700">
+                <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400 dark:text-gray-500">لا توجد مشكلات مسجلة بعد</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 left-4 z-50 space-y-2 w-80"></div>
+
+  <script>
+    // Inline DOM helpers until app.js loads
+    document.addEventListener('DOMContentLoaded', () => {
+      // Character counter
+      const input = document.getElementById('problemInput');
+      const counter = document.getElementById('charCounter');
+      const submitBtn = document.getElementById('submitProblem');
+      const errorEl = document.getElementById('inputError');
+      if (input) {
+        input.addEventListener('input', () => {
+          const len = input.value.length;
+          counter.textContent = len + '/500';
+          submitBtn.disabled = len === 0;
+          errorEl.classList.add('hidden');
+        });
+      }
+
+      // Category chips
+      document.querySelectorAll('.cat-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.cat-chip').forEach(c => { c.classList.remove('chip-active', 'cat-tech-border', 'cat-software-border', 'cat-hardware-border', 'cat-networks-border'); });
+          const cat = chip.dataset.cat;
+          const borderClass = cat === 'تقنية' ? 'cat-tech-border' : cat === 'برمجية' ? 'cat-software-border' : cat === 'أجهزة' ? 'cat-hardware-border' : 'cat-networks-border';
+          chip.classList.add('chip-active', borderClass);
+        });
+      });
+
+      // Tips accordion
+      document.querySelectorAll('.tip-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const content = btn.nextElementSibling;
+          content.classList.toggle('open');
+          btn.querySelector('span:last-child').textContent = content.classList.contains('open') ? '▲' : '▼';
+        });
+      });
+
+      // Sidebar category filter
+      document.querySelectorAll('.sidebar-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sidebar-filter').forEach(b => { b.classList.remove('active', 'bg-blue-50', 'dark:bg-blue-900/20', 'text-blue-700', 'dark:text-blue-300', 'font-medium'); b.classList.add('text-gray-700', 'dark:text-gray-300'); });
+          btn.classList.add('active', 'bg-blue-50', 'dark:bg-blue-900/20', 'text-blue-700', 'dark:text-blue-300', 'font-medium');
+          btn.classList.remove('text-gray-700', 'dark:text-gray-300');
+          if (window.filterProblemsByCategory) window.filterProblemsByCategory(btn.dataset.filter);
+        });
+      });
+
+      // Show content after brief load
+      setTimeout(() => {
+        document.getElementById('loadingState')?.classList.add('hidden');
+        document.getElementById('heroSection')?.classList.remove('hidden');
+        document.getElementById('statsSection')?.classList.remove('hidden');
+        document.getElementById('historySection')?.classList.remove('hidden');
+      }, 300);
+    });
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

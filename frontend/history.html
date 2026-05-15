@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سجل المشكلات - مُساعد</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={darkMode:'class',theme:{extend:{colors:{primary:{500:'#336ffd',600:'#1b52f5',700:'#1440e1',950:'#0c1a4a'},accent:{400:'#38b2a3',500:'#1a9590',600:'#0e7778'},surface:{light:'#ffffff',dark:'#162032'},'surface-alt':{light:'#f1f5f9',dark:'#1a2740'}}}}}</script>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>*{font-family:'Tajawal',sans-serif}body{background:#0c1222;color:#f1f5f9}</style>
+</head>
+<body class="min-h-screen">
+<!-- Nav -->
+<nav class="sticky top-0 z-40 bg-surface-dark/80 backdrop-blur-xl border-b border-[#2a3a52]">
+<div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-white font-bold text-sm">م</div>
+<span class="text-lg font-bold">مُساعد</span>
+</div>
+<div class="flex items-center gap-4">
+<a href="index.html" class="text-sm text-[#8899b0] hover:text-white transition"><i class="fas fa-home ml-1"></i>الرئيسية</a>
+<button id="darkToggle" class="p-2 rounded-lg hover:bg-surface-alt-dark transition text-[#8899b0]"><i class="fas fa-moon"></i></button>
+<button id="logoutBtn" class="text-xs text-danger-500 hover:text-danger-300 transition">خروج</button>
+</div>
+</div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-4 py-8">
+<!-- Header -->
+<div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+<div><h1 class="text-3xl font-extrabold">سجل المشكلات</h1><p class="text-[#8899b0] mt-1">جميع المشكلات التي تم تشخيصها وحلها</p></div>
+<div class="flex gap-2">
+<button onclick="exportSelected()" class="px-4 py-2 rounded-xl bg-accent-500/20 text-accent-400 text-sm font-medium hover:bg-accent-500/30 transition"><i class="fas fa-file-export ml-1"></i>تصدير المحدد</button>
+<button onclick="exportAll()" class="px-4 py-2 rounded-xl bg-primary-600 text-white text-sm font-medium hover:bg-primary-700 transition"><i class="fas fa-download ml-1"></i>تصدير الكل</button>
+</div>
+</div>
+
+<!-- Filters -->
+<div class="bg-surface-dark rounded-2xl border border-[#2a3a52] p-5 mb-6">
+<div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+<div class="md:col-span-2 relative"><i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-[#5a6d87]"></i>
+<input id="searchInput" type="text" placeholder="بحث في المشكلات..." class="w-full bg-surface-alt-dark border border-[#2a3a52] rounded-xl pr-10 pl-4 py-2.5 text-sm focus:outline-none focus:border-primary-500 transition" oninput="applyFilters()"></div>
+<select id="catFilter" onchange="applyFilters()" class="bg-surface-alt-dark border border-[#2a3a52] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary-500">
+<option value="">كل التصنيفات</option><option value="tech">تقنية</option><option value="software">برمجية</option><option value="hardware">أجهزة</option><option value="network">شبكات</option></select>
+<select id="statusFilter" onchange="applyFilters()" class="bg-surface-alt-dark border border-[#2a3a52] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary-500">
+<option value="">كل الحالات</option><option value="solved">تم الحل</option><option value="unsolved">لم يُحل</option><option value="partial">حل جزئي</option></select>
+<div class="flex gap-2"><input id="dateFrom" type="date" onchange="applyFilters()" class="bg-surface-alt-dark border border-[#2a3a52] rounded-xl px-3 py-2.5 text-sm flex-1 focus:outline-none focus:border-primary-500">
+<input id="dateTo" type="date" onchange="applyFilters()" class="bg-surface-alt-dark border border-[#2a3a52] rounded-xl px-3 py-2.5 text-sm flex-1 focus:outline-none focus:border-primary-500"></div>
+</div>
+<div class="flex items-center justify-between mt-3"><span id="resultCount" class="text-xs text-[#5a6d87]">15 نتيجة</span>
+<button onclick="resetFilters()" class="text-xs text-primary-400 hover:underline">إعادة تعيين الفلاتر</button></div>
+</div>
+
+<!-- Table -->
+<div class="bg-surface-dark rounded-2xl border border-[#2a3a52] overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-sm">
+<thead><tr class="border-b border-[#2a3a52] bg-surface-alt-dark/50">
+<th class="p-4 w-10"><input type="checkbox" id="selectAll" onchange="toggleAll()" class="rounded accent-primary-600"></th>
+<th class="p-4 text-right text-[#8899b0] font-medium cursor-pointer hover:text-white" onclick="sortBy('title')">المشكلة <i class="fas fa-sort text-xs mr-1"></i></th>
+<th class="p-4 text-right text-[#8899b0] font-medium cursor-pointer hover:text-white" onclick="sortBy('category')">التصنيف <i class="fas fa-sort text-xs mr-1"></i></th>
+<th class="p-4 text-right text-[#8899b0] font-medium cursor-pointer hover:text-white" onclick="sortBy('status')">الحالة <i class="fas fa-sort text-xs mr-1"></i></th>
+<th class="p-4 text-right text-[#8899b0] font-medium cursor-pointer hover:text-white" onclick="sortBy('date')">التاريخ <i class="fas fa-sort text-xs mr-1"></i></th>
+<th class="p-4 text-center text-[#8899b0] font-medium">إجراءات</th>
+</tr></thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+</main>
+
+<!-- Detail Modal -->
+<div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onclick="if(event.target===this)closeModal()">
+<div class="bg-surface-dark border border-[#2a3a52] rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto shadow-2xl">
+<div class="sticky top-0 bg-surface-dark/95 backdrop-blur p-5 border-b border-[#2a3a52] flex items-center justify-between">
+<h2 id="modalTitle" class="text-lg font-bold"></h2>
+<button onclick="closeModal()" class="text-[#8899b0] hover:text-white transition text-xl"><i class="fas fa-times"></i></button>
+</div>
+<div id="modalBody" class="p-5 space-y-5"></div>
+</div>
+</div>
+
+<script>
+const CATS={tech:{label:'تقنية',color:'#5996ff',bg:'#1b52f5/20'},software:{label:'برمجية',color:'#a78bfa',bg:'#7c3aed/20'},hardware:{label:'أجهزة',color:'#f59e0b',bg:'#f59e0b/20'},network:{label:'شبكات',color:'#38b2a3',bg:'#0e7778/20'}};
+const STATUS={solved:{label:'تم الحل',color:'#22c55e',bg:'#22c55e/20'},unsolved:{label:'لم يُحل',color:'#ef4444',bg:'#ef4444/20'},partial:{label:'حل جزئي',color:'#f59e0b',bg:'#f59e0b/20'}};
+const data=[
+{id:1,title:'الشاشة الزرقاء عند تشغيل ويندوز',category:'tech',status:'solved',date:'2025-01-12',questions:['ما هو نظام التشغيل؟','متى تظهر الشاشة الزرقاء؟','هل قمت بتحديث تعريفات حديثاً؟'],answers:['ويندوز 11','أثناء الإقلاع','نعم، تعريف كرت شاشة'],diagnosis:'تعريف كرت الشاشة غير متوافق مع ويندوز 11',steps:['أعد تشغيل الجهاز في الوضع الآمن','افتح إدارة الأجهزة واعثر على كرت الشاشة','انقر بزر الماوس الأيمن واختر "رجوع إصدار التعريف"','أعد تشغيل الجهاز طبيعياً']},
+{id:2,title:'بطء شديد في الاتصال بالإنترنت',category:'network',status:'solved',date:'2025-01-10',questions:['نوع الاتصال؟','سرعة الاتصال المتوقعة؟','هل المشكلة على جهاز واحد؟'],answers:['WiFi 5GHz','200 Mbps','نعم، على هذا الجهاز فقط'],diagnosis:'تداخل في قنوات WiFi بسبب كثرة الشبكات المجاورة',steps:['ادخل إعدادات الراوتر عبر 192.168.1.1','غيّر قناة WiFi من Auto إلى قناة ثابتة مثل 36 أو 149','احفظ الإعدادات وأعد تشغيل الراوتر']},
+{id:3,title:'لا يفتح تطبيق مايكروسوفت وورد',category:'software',status:'partial',date:'2025-01-08',questions:['رسالة الخطأ التي تظهر؟','هل التطبيق مثبت أم محمول؟','إصدار الأوفيس؟'],answers:['"توقف التطبيق عن العمل"','مثبت من المتجر','Office 365'],diagnosis:'ملفات التطبيق تالفة أو تعارض مع إضافة',steps:['افتح الإعدادات > التطبيقات > وورد > خيارات متقدمة','اضغط "إصلاح" ثم "إصلاح سريع"','إذا لم ينفع، اختر "إصلاح عبر الإنترنت"']},
+{id:4,title:'الماوس لا تعمل بعد تحديث النظام',category:'hardware',status:'solved',date:'2025-01-05',questions:['نوع الماوس؟','هل تعمل على جهاز آخر؟','هل جربت منفذ USB آخر؟'],answers:['ماوس لاسلكية Logitech','نعم تعمل','نعم نفس المشكلة'],diagnosis:'تعريف USB معطّل بعد التحديث',steps:['افتح مدير الأجهزة','ابحث عن "Universal Serial Bus controllers"','انقر بزر الماوس الأيمن واختر "تحديث التعريف"','اختر البحث التلقائي']},
+{id:5,title:'رسالة "قرص مكتمل" رغم وجود مساحة',category:'tech',status:'unsolved',date:'2025-01-03',questions:['سعة القرص؟','المساحة المتبقية؟','نوع نظام الملفات؟'],answers:['256 GB SSD','80 GB متبقية','NTFS'],diagnosis:'يحتاج فحص أعمق - قد يكون Recycle Bin أو ملفات مؤقتة',steps:['افتح Disk Cleanup واختر القرص C','حدد الملفات المؤقتة و Recycle Bin','اضغط تنظيف','تحقق من حجم ملفات الاستعداد']},
+{id:6,title:'انقطاع WiFi المتكرر أثناء العمل',category:'network',status:'solved',date:'2024-12-28',questions:['نوع الراوتر؟','المسافة بينك وبين الراوتر؟','عدد الأجهزة المتصلة؟'],answers:['Huawei HG8245H','حوالي 8 أمتار','7 أجهزة'],diagnosis:'الراوتر لا يتحمل عدد الأجهزة المتصلة',steps:['قلل عدد الأجهزة المتصلة','فعّل QoS في إعدادات الراوتر','غيّر إلى قناة WiFi أقل ازدحاماً']},
+{id:7,title:'الحاسوب يطفئ نفسه فجأة',category:'hardware',status:'solved',date:'2024-12-25',questions:['متى يحدث الإطفاء؟','هل تسمع صوت المروحة؟','حرارة الجهاز؟'],answers:['بعد 30-60 دقيقة من الاستخدام','المروحة صاخبة','جداً ساخن'],diagnosis:'ارتفاع حرارة المعالج بسبب تجميع الغبار',steps:['افتح الغطاء الجانبي للجهاز','نظف المروحة والمبرد بالهواء المضغوط','أعد تطبيق المعجون الحراري على المعالج']},
+{id:8,title:'لا أستطيع الطباعة من الحاسوب',category:'tech',status:'partial',date:'2024-12-20',questions:['نوع الطابعة؟','رسالة الخطأ؟','الاتصال USB أم WiFi؟'],answers:['HP LaserJet Pro','"الطابعة غير متصلة"','USB'],diagnosis:'خدمة الطباعة متوقفة في ويندوز',steps:['افتح services.msc','ابحث عن Print Spooler','انقر بزر الماوس الأيمن واختر "إعادة تشغيل"','أعد إضافة الطابعة']},
+{id:9,title:'تطبيق كروم يستهلك ذاكرة كبيرة',category:'software',status:'solved',date:'2024-12-18',questions:['عدد التبويبات المفتوحة؟','إصدار كروم؟','هل تستخدم إضافات كثيرة؟'],answers:['أكثر من 20 تبويب','آخر إصدار','نعم، حوالي 15 إضافة'],diagnosis:'الإضافات تستهلك موارد كبيرة',steps:['افتح chrome://extensions','عطّل الإضافات غير الضرورية','فعّل "Memory Saver" من الإعدادات','استخدم مجموعات التبويبات']},
+{id:10,title:'لا أستطيع الوصول لبعض المواقع',category:'network',status:'solved',date:'2024-12-15',questions:['هل كل المواقع لا تعمل؟','رسالة المتصفح؟','هل تستخدم VPN؟'],answers:['فقط مواقع معينة','ERR_CONNECTION_TIMED_OUT','لا'],diagnosis:'مشكلة في DNS',steps:['افتح إعدادات الشبكة','غيّر DNS إلى 8.8.8.8 و 8.8.4.4','افتح CMD كمسؤول ونفذ ipconfig /flushdns']},
+{id:11,title:'شاشة سوداء بعد تشغيل الكمبيوتر',category:'hardware',status:'unsolved',date:'2024-12-10',questions:['هل تسمع صوت تشغيل؟','هل المؤشر يظهر؟','هل جربت شاشة أخرى؟'],answers:['نعم أسمع صوت ويندوز','لا يظهر شيء','لا'],diagnosis:'يحتاج فحص كرت الشاشة أو كابل الشاشة',steps:['تحقق من اتصال كابل الشاشة','جرب منفذ شاشة آخر في كرت الشاشة','إذا استمرت، قد يكون كرت الشاشة تالف']},
+{id:12,title:'بطء في تشغيل الفيديوهات',category:'software',status:'solved',date:'2024-12-05',questions:['المتصفح المستخدم؟','جودة الفيديو؟','هل المشكلة على كل المواقع؟'],answers:['فيرفوكس','1080p','فقط على يوتيوب'],answers:['فيرفوكس','1080p','فقط على يوتيوب'],diagnosis:'تسريع الأجهزة معطل في المتصفح',steps:['افتح إعدادات فيرفوكس','ابحث عن "Hardware Acceleration"','فعّل التسريع بالأجهزة','أعد تشغيل المتصفح']},
+{id:13,title:'خطأ 0x80070002 أثناء التحديث',category:'tech',status:'solved',date:'2024-11-30',questions:['إصدار ويندوز؟','هل جربت مستكشف الأخطاء؟','المساحة المتوفرة؟'],answers:['ويندوز 10','نعم لم يحل','50 GB'],diagnosis:'ملفات تحديث ويندوز تالفة',steps:['افتح CMD كمسؤول','نفذ: net stop wuauserv','احذف محتويات C:\\Windows\\SoftwareDistribution','نفذ: net start wuauserv','أعد محاولة التحديث']},
+{id:14,title:'اللابتوب لا يشحن بالكامل',category:'hardware',status:'partial',date:'2024-11-25',questions:['يتوقف عند كم بالمئة؟','عمر البطارية؟','هل الشاحن أصلي؟'],answers:['80%','سنتان','نعم أصلي'],diagnosis:'إعدادات حماية البطارية مفعلة أو البطارية ضعيفة',steps:['تحقق من برنامج إدارة الطاقة للشركة المصنعة','أوقف ميزة "Battery Limit" أو "Conservation Mode"','إذا استمرت، البطارية تحتاج استبدال']},
+{id:15,title:'انقطاع البلوتوث بشكل متكرر',category:'network',status:'solved',date:'2024-11-20',questions:['نوع الجهاز المتصل؟','مسافة الاتصال؟','هل جربت جهاز بلوتوث آخر؟'],answers:['سماعات لاسلكية','أقل من متر','نعم نفس المشكلة'],diagnosis:'تعريف البلوتوث قديم أو تالف',steps:['افتح مدير الأجهزة','ابحث عن البلوتوث','انقر بزر الماين الأيمن واختر "تحديث التعريف"','إذا لم ينفع، احذف التعريف وأعد تشغيل الجهاز']}
+];
+
+let sortField='date',sortDir=-1,selected=new Set();
+
+function render(rows){
+const tb=document.getElementById('tableBody');
+tb.innerHTML=rows.map(r=>{
+const c=CATS[r.category],s=STATUS[r.status],checked=selected.has(r.id)?'checked':'';
+return`<tr class="border-b border-[#2a3a52]/50 hover:bg-surface-alt-dark/30 transition">
+<td class="p-4"><input type="checkbox" data-id="${r.id}" ${checked} onchange="toggleSelect(${r.id})" class="rounded accent-primary-600"></td>
+<td class="p-4 font-medium max-w-xs truncate">${r.title}</td>
+<td class="p-4"><span class="px-2.5 py-1 rounded-lg text-xs font-medium" style="background:${c.bg};color:${c.color}">${c.label}</span></td>
+<td class="p-4"><span class="px-2.5 py-1 rounded-lg text-xs font-medium" style="background:${s.bg};color:${s.color}"><i class="fas fa-circle text-[6px] ml-1"></i>${s.label}</span></td>
+<td class="p-4 text-[#8899b0] text-xs">${r.date}</td>
+<td class="p-4 text-center"><button onclick="showDetail(${r.id})" class="px-3 py-1.5 rounded-lg bg-primary-600/20 text-primary-400 text-xs hover:bg-primary-600/30 transition"><i class="fas fa-eye ml-1"></i>عرض</button></td>
+</tr>`}).join('');
+document.getElementById('resultCount').textContent=`${rows.length} نتيجة`;
+}
+
+function applyFilters(){
+const q=document.getElementById('searchInput').value.toLowerCase();
+const cat=document.getElementById('catFilter').value;
+const st=document.getElementById('statusFilter').value;
+const df=document.getElementById('dateFrom').value;
+const dt=document.getElementById('dateTo').value;
+let rows=data.filter(r=>{
+if(q&&!r.title.toLowerCase().includes(q))return false;
+if(cat&&r.category!==cat)return false;
+if(st&&r.status!==st)return false;
+if(df&&r.date<df)return false;
+if(dt&&r.date>dt)return false;return true;});
+rows.sort((a,b)=>{const v=a[sortField],v2=b[sortField];return typeof v==='string'?sortDir*v2.localeCompare(v):0;});
+render(rows);
+}
+
+function sortBy(f){sortField=f;sortDir*=-1;applyFilters();}
+function toggleSelect(id){selected.has(id)?selected.delete(id):selected.add(id)}
+function toggleAll(){const boxes=document.querySelectorAll('#tableBody input[type=checkbox]');const all=document.getElementById('selectAll').checked;boxes.forEach(b=>{const id=+b.dataset.id;all?selected.add(id):selected.delete(id);b.checked=all;});}
+function resetFilters(){document.getElementById('searchInput').value='';document.getElementById('catFilter').value='';document.getElementById('statusFilter').value='';document.getElementById('dateFrom').value='';document.getElementById('dateTo').value='';applyFilters();}
+
+function showDetail(id){
+const r=data.find(d=>d.id===id);if(!r)return;
+const c=CATS[r.category],s=STATUS[r.status];
+document.getElementById('modalTitle').textContent=r.title;
+document.getElementById('modalBody').innerHTML=`
+<div class="flex gap-2 flex-wrap"><span class="px-3 py-1 rounded-lg text-xs font-medium" style="background:${c.bg};color:${c.color}">${c.label}</span><span class="px-3 py-1 rounded-lg text-xs font-medium" style="background:${s.bg};color:${s.color}">${s.label}</span><span class="px-3 py-1 rounded-lg text-xs font-medium bg-[#2a3a52] text-[#8899b0]">${r.date}</span></div>
+<div class="bg-surface-alt-dark rounded-xl p-4"><h3 class="font-bold text-accent-400 mb-2"><i class="fas fa-stethoscope ml-1"></i>التشخيص</h3><p class="text-sm text-[#a3b3c8]">${r.diagnosis}</p></div>
+<div class="bg-surface-alt-dark rounded-xl p-4"><h3 class="font-bold text-primary-400 mb-3"><i class="fas fa-comments ml-1"></i>محضر التشخيص</h3>
+${r.questions.map((q,i)=>`<div class="mb-3 pb-3 border-b border-[#2a3a52]/50 last:border-0"><p class="text-xs text-accent-400 mb-1"><i class="fas fa-robot ml-1"></i>${q}</p><p class="text-sm mr-4 text-white/80"><i class="fas fa-user ml-1 text-primary-400"></i>${(r.answers||[])[i]||'—'}</p></div>`).join('')}</div>
+<div class="bg-surface-alt-dark rounded-xl p-4"><h3 class="font-bold text-success-500 mb-3"><i class="fas fa-list-ol ml-1"></i>خطوات الحل</h3>
+<ol class="space-y-2">${r.steps.map((st,i)=>`<li class="flex gap-3 items-start"><span class="w-6 h-6 rounded-full bg-success-500/20 text-success-500 text-xs flex items-center justify-center shrink-0 font-bold">${i+1}</span><span class="text-sm text-[#a3b3c8]">${st}</span></li>`).join('')}</ol></div>`;
+document.getElementById('modal').classList.remove('hidden');document.getElementById('modal').classList.add('flex');
+}
+function closeModal(){document.getElementById('modal').classList.add('hidden');document.getElementById('modal').classList.remove('flex');}
+
+function exportSelected(){doExport(data.filter(d=>selected.has(d.id)))}
+function exportAll(){doExport(data)}
+function doExport(rows){
+let txt=rows.map(r=>`═══════════════════════════════\nالمشكلة: ${r.title}\nالتصنيف: ${CATS[r.category].label}\nالحالة: ${STATUS[r.status].label}\nالتاريخ: ${r.date}\n\nالتشخيص: ${r.diagnosis}\n\nخطوات الحل:\n${r.steps.map((s,i)=>`  ${i+1}. ${s}`).join('\n')}\n`).join('\n');
+const blob=new Blob(['\uFEFF'+txt],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='musaeed-history.txt';a.click();
+}
+
+document.getElementById('darkToggle').onclick=()=>document.documentElement.classList.toggle('dark');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+applyFilters();
+</script>
+</body>
+</html>
